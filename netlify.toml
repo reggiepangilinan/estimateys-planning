@@ -1,0 +1,5 @@
+# Netlify configuration for Estimateys static hosting repo.
+# Deploy Previews are automatically built for every Pull Request against `main`.
+[build]
+  publish = "."
+  command = ""

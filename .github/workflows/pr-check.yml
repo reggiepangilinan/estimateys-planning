@@ -1,0 +1,52 @@
+name: Deploy Artifact Check
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-static-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+
+      - name: Verify required static files
+        run: |
+          REQUIRED_FILES=(
+            "index.html"
+            "og-image.jpg"
+            "robots.txt"
+            "sitemap.xml"
+            "llms.txt"
+            "ads.txt"
+          )
+
+          for file in "${REQUIRED_FILES[@]}"; do
+            if [ ! -s "$file" ]; then
+              echo "::error::Missing or empty required file: $file"
+              exit 1
+            fi
+          done
+
+          if ! grep -qi "<!doctype html>" index.html || ! grep -qi "</html>" index.html; then
+            echo "::error::index.html appears incomplete (missing doctype or closing </html> tag)"
+            exit 1
+          fi
+
+      - name: Publish bundle size summary
+        run: |
+          {
+            echo "### Static Bundle Summary"
+            echo ""
+            echo "| File | Size |"
+            echo "| :--- | ---: |"
+            for file in index.html og-image.jpg robots.txt sitemap.xml llms.txt ads.txt; do
+              size=$(du -h "$file" | cut -f1)
+              echo "| \`$file\` | $size |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
